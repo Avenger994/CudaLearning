@@ -23,3 +23,7 @@
 void DispatchMultiplicationCalculation();
 
 void DispatchtrapezoidalKernal();
+
+void DispatchOddEvenSort();
+
+void OddEvenGPU(double* Host_arr, int Count);

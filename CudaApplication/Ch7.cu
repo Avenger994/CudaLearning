@@ -51,7 +51,23 @@ __global__ void TrapezoidalKernal(double *Speeds, double *Result, int n)
 	if (tid == 0)
 	{
 		Result[blockIdx.x] = sharedData[0];
-		//printf("is: %f\n", sharedData[0]);
+	}
+}
+
+__global__ void OddEvenSortKernal(double *arr, int size, bool *swapped, bool isOddPhase)
+{
+	int idx = threadIdx.x + blockIdx.x * blockDim.x;
+	int i = isOddPhase ? 2 * idx + 1 : 2 * idx;
+
+	if (i > size - 1)
+		return;
+
+	if (arr[i] > arr[i + 1])
+	{
+		double temp = arr[i];
+		arr[i] = arr[i + 1];
+		arr[i + 1] = temp;
+		*swapped = true;
 	}
 }
 
@@ -195,4 +211,80 @@ void DispatchtrapezoidalKernal()
 	free(Host_Result);
 	cudaEventDestroy(Start);
 	cudaEventDestroy(Stop);
+}
+
+void DispatchOddEvenSort()
+{
+	int N = 10;
+	size_t Size = sizeof(double) * N;
+	double* arr_Ptr = (double*)malloc(Size);
+
+	for (int i{0}; i < N; i++)
+	{
+		arr_Ptr[i] = (double)rand();
+	}
+
+	OddEvenGPU(arr_Ptr, N);
+
+	for (int i{ 0 }; i < N; i++)
+	{
+		std::cout << i << ". " << arr_Ptr[i] << std::endl;
+	}
+
+	free(arr_Ptr);
+}
+
+void OddEvenGPU(double* Host_arr, int Count)
+{
+	double *Device_arr{ nullptr };
+	bool* Device_swapped{ nullptr };
+	bool Host_swapped{ false };
+	int threads = 256;
+	int blocks = (Count + threads - 1) / threads;
+	float TotalGPUExecutionTime{0.0f};
+
+	cudaMalloc((void**)&Device_arr, sizeof(double) * Count);
+	cudaMalloc((void**)&Device_swapped, sizeof(bool));
+
+	cudaMemcpy(Device_arr, Host_arr, (sizeof(double) * Count), cudaMemcpyHostToDevice);
+
+	cudaEvent_t Start, End;
+	cudaEventCreate(&Start);
+	cudaEventCreate(&End);
+
+	do {
+		Host_swapped = false;
+		cudaMemcpy(Device_swapped, &Host_swapped, sizeof(bool),	cudaMemcpyHostToDevice);
+
+		cudaEventRecord(Start);
+		OddEvenSortKernal<<<blocks, threads>>>(Device_arr, Count, Device_swapped, true);
+		cudaEventRecord(End);
+
+		cudaDeviceSynchronize();
+
+		float GPUEven = 0.0f;
+		cudaEventElapsedTime(&GPUEven, Start, End);
+		TotalGPUExecutionTime += GPUEven;
+
+		cudaEventRecord(Start);
+		OddEvenSortKernal<<<blocks, threads>>>(Device_arr, Count, Device_swapped, false);
+		cudaEventRecord(End);
+		cudaDeviceSynchronize();
+
+		float GPUOdd = 0.0f;
+		cudaEventElapsedTime(&GPUOdd, Start, End);
+		TotalGPUExecutionTime += GPUOdd;
+
+		cudaMemcpy(&Host_swapped, Device_swapped, sizeof(bool), cudaMemcpyDeviceToHost);
+	} while (Host_swapped);
+	
+	cudaMemcpy(Host_arr, Device_arr, Count * sizeof(double), cudaMemcpyDeviceToHost);
+
+	std::cout << "Total GPU Time: " << TotalGPUExecutionTime << "ms" << std::endl;
+
+	cudaEventDestroy(Start);
+	cudaEventDestroy(End);
+
+	cudaFree(Device_arr);
+	cudaFree(Device_swapped);
 }
