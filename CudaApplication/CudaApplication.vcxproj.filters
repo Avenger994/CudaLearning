@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Source Files\Chapter01">
+      <UniqueIdentifier>{c738540c-775b-4289-a512-97ee2f0a5620}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Chapter02">
+      <UniqueIdentifier>{750f040d-b8a1-4ce9-a4e8-c466aa1e36cb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Chapter07">
+      <UniqueIdentifier>{abbe72ca-6e91-4198-92e8-8063b8196a39}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <CudaCompile Include="CudaApplication.cpp">
+      <Filter>Source Files</Filter>
+    </CudaCompile>
+    <CudaCompile Include="Details.cu">
+      <Filter>Source Files\Chapter01</Filter>
+    </CudaCompile>
+    <CudaCompile Include="Ch2.cu">
+      <Filter>Source Files\Chapter02</Filter>
+    </CudaCompile>
+    <CudaCompile Include="Ch7.cu">
+      <Filter>Source Files\Chapter07</Filter>
+    </CudaCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Details.h">
+      <Filter>Source Files\Chapter01</Filter>
+    </ClInclude>
+    <ClInclude Include="Ch2.h">
+      <Filter>Source Files\Chapter02</Filter>
+    </ClInclude>
+    <ClInclude Include="Ch7.h">
+      <Filter>Source Files\Chapter07</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
