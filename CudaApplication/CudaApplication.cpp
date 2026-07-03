@@ -19,11 +19,11 @@ int main()
 
     //DispatchEucideanDistance(); //Chapter 2
 
-    //DispatchMultiplicationCalculation();
+    DispatchMultiplicationCalculation();
 
     //DispatchtrapezoidalKernal();
 
-    DispatchOddEvenSort();
+    //DispatchOddEvenSort();
 
     return 0;
 }

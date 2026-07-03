@@ -3,24 +3,38 @@
 #include <chrono>
 
 #define T 0.25
+#define TILE 16
 
-__global__ void MatrixMultiplicationKernal(double* A, double* B, double* C, int Width)
+__global__ void MatrixMultiplicationKernal(const float* A, const float* B, float* C, int n)
 {
-	int row = threadIdx.y + blockIdx.y * blockDim.y;
-	int col = threadIdx.x + blockIdx.x * blockDim.x;
-
-	if (row > Width && col > Width)
+	__shared__ float Asub[TILE][TILE];
+	__shared__ float Bsub[TILE][TILE];
+	int tx = threadIdx.x;
+	int ty = threadIdx.y;
+	int row = ty + blockIdx.y * blockDim.y;
+	int col = tx + blockIdx.x * blockDim.x;
+	float sum = 0.0f;
+	for (int i = 0; i < (n + blockDim.x - 1) / blockDim.x; i++)
 	{
-		return;
-	}
+		if (row < n && (i * blockDim.x + tx) < n)
+			Asub[ty][tx] = A[row * n + i * blockDim.x + tx];
+		else
+			Asub[ty][tx] = 0.0f;
 
-	double value = 0;
-	for (int k = 0; k < Width; k++)
-	{
-		value += A[row * Width + k] * B[k * Width + col];
-	}
+		if (col < n && (i * blockDim.y + ty) < n)
+			Bsub[ty][tx] = B[(i * blockDim.y + ty) * n + col];
+		else
+			Bsub[ty][tx] = 0.0f;
+		__syncthreads();
 
-	C[row * Width + col] = value;
+		#pragma unroll
+		for (int k = 0; k < blockDim.x; k++) {
+			sum = fmaf(Asub[ty][k], Bsub[k][tx], sum);
+		}
+		__syncthreads();
+	}
+	if (row < n && col < n)
+		C[row * n + col] = sum;
 }
 
 __global__ void TrapezoidalKernal(double *Speeds, double *Result, int n)
@@ -74,18 +88,18 @@ __global__ void OddEvenSortKernal(double *arr, int size, bool *swapped, bool isO
 void DispatchMultiplicationCalculation()
 {
 	int N = 4000;
-	size_t Size = sizeof(double) * (N * N);
-	double *Host_MatA = nullptr;
-	double *Host_MatB = nullptr;
-	double *Host_MatC = nullptr;
+	size_t Size = sizeof(float) * (N * N);
+	float *Host_MatA = nullptr;
+	float *Host_MatB = nullptr;
+	float *Host_MatC = nullptr;
 
-	double *Device_MatA = nullptr;
-	double *Device_MatB = nullptr;
-	double *Device_MatC = nullptr;
+	float *Device_MatA = nullptr;
+	float *Device_MatB = nullptr;
+	float *Device_MatC = nullptr;
 
-	Host_MatA = (double*)malloc(Size);
-	Host_MatB = (double*)malloc(Size);
-	Host_MatC = (double*)malloc(Size);
+	Host_MatA = (float*)malloc(Size);
+	Host_MatB = (float*)malloc(Size);
+	Host_MatC = (float*)malloc(Size);
 
 	cudaMalloc((void**)&Device_MatA, Size);
 	cudaMalloc((void**)&Device_MatB, Size);
@@ -93,8 +107,8 @@ void DispatchMultiplicationCalculation()
 
 	for (int i{ 0 }; i < N; i++)
 	{
-		Host_MatA[i] = i;
-		Host_MatB[i] = i * 2;
+		Host_MatA[i] = (float)i;
+		Host_MatB[i] = (float)i * 2;
 	}
 
 	cudaEvent_t Start, Stop;
@@ -115,7 +129,7 @@ void DispatchMultiplicationCalculation()
 
 	dim3 BlockDim(16, 16);
 	dim3 GridDim((N + BlockDim.x - 1)/BlockDim.x, (N + BlockDim.y - 1) / BlockDim.y);
-	MatrixMultiplicationKernal <<<GridDim, BlockDim >>>(Device_MatA, Device_MatB, Device_MatC, N);
+	MatrixMultiplicationKernal<<<GridDim, BlockDim>>>(Device_MatA, Device_MatB, Device_MatC, N);
 	cudaEventRecord(Stop, 0);
 	cudaEventSynchronize(Stop);
 
