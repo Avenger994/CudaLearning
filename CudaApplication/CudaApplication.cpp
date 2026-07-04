@@ -19,11 +19,15 @@ int main()
 
     //DispatchEucideanDistance(); //Chapter 2
 
-    DispatchMultiplicationCalculation();
+    //DispatchMultiplicationCalculation();
 
     //DispatchtrapezoidalKernal();
 
     //DispatchOddEvenSort();
+
+    //VRamBandWidthTest();
+
+    TestBandWidth();
 
     return 0;
 }

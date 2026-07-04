@@ -49,7 +49,7 @@ __global__ void vectorAddKernal(float *A, float *B, float *C, int N)
     int i = GetGlobalIdx();
     if (i < N)
     {
-        C[i] = A[i] + B[i];
+        C[i] = A[i] * B[i];
     }
 }
 

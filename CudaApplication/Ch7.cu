@@ -5,6 +5,8 @@
 #define T 0.25
 #define TILE 16
 
+#define SIZE_MB(x) (long(x) * 1024 * 1024)  // Convert MB to bytes
+
 __global__ void MatrixMultiplicationKernal(const float* A, const float* B, float* C, int n)
 {
 	__shared__ float Asub[TILE][TILE];
@@ -301,4 +303,75 @@ void OddEvenGPU(double* Host_arr, int Count)
 
 	cudaFree(Device_arr);
 	cudaFree(Device_swapped);
+}
+
+void VRamBandWidthTest()
+{
+	cudaDeviceProp prop;
+	cudaGetDeviceProperties(&prop, 0);
+	int memClockMHz = prop.memoryClockRate / 1000;
+	int busWidth = prop.memoryBusWidth;
+	float bandwidthInBytes = memClockMHz * busWidth / 8;
+	float bandWidthInGB = bandwidthInBytes / 1000;
+	float bandwidthGBs = 2 * bandWidthInGB;
+	std::cout << "Mem Clock Speed: " << memClockMHz << " MHz\n";
+	std::cout << "Mem bus Width: " << busWidth << " Bits\n";
+	std::cout << "Estimated Mem Bandwidth: " << bandwidthGBs << " GB/s\n";
+
+}
+
+void MeasureMemcpyBandWidth(long dataSize)
+{
+    float *h_data, *d_data;
+    cudaMallocHost(&h_data, dataSize);
+    cudaMalloc(&d_data, dataSize);
+
+    cudaEvent_t start, stop;
+    cudaEventCreate(&start);
+    cudaEventCreate(&stop);
+
+    cudaEventRecord(start);
+    cudaMemcpyAsync(d_data, h_data, dataSize, cudaMemcpyHostToDevice);
+    cudaEventRecord(stop);
+
+    cudaEventSynchronize(stop);
+
+    float milliseconds = 0;
+    cudaEventElapsedTime(&milliseconds, start, stop);
+    float bandwidth = (dataSize / (milliseconds / 1000.0)) / (1024.0 * 1024.0 * 1024.0);
+
+    std::cout << "Data Size: " << dataSize / (1024 * 1024) << " MB, Time: " << milliseconds << " ms, Bandwidth: " << bandwidth << " GB/s\n";
+
+
+	cudaEventDestroy(start);
+	cudaEventDestroy(stop);
+    cudaFreeHost(h_data);
+    cudaFree(d_data);
+}
+
+void TestBandWidth()
+{
+   std::cout << "Testing different transfer sizes:\n";
+   MeasureMemcpyBandWidth(SIZE_MB(1));
+   MeasureMemcpyBandWidth(SIZE_MB(10));
+   MeasureMemcpyBandWidth(SIZE_MB(20));
+   MeasureMemcpyBandWidth(SIZE_MB(30));
+   MeasureMemcpyBandWidth(SIZE_MB(32));
+   MeasureMemcpyBandWidth(SIZE_MB(40));
+   MeasureMemcpyBandWidth(SIZE_MB(50));
+   MeasureMemcpyBandWidth(SIZE_MB(100));
+   MeasureMemcpyBandWidth(SIZE_MB(200));
+   MeasureMemcpyBandWidth(SIZE_MB(300));
+   MeasureMemcpyBandWidth(SIZE_MB(400));
+   MeasureMemcpyBandWidth(SIZE_MB(500));
+   MeasureMemcpyBandWidth(SIZE_MB(600));
+   MeasureMemcpyBandWidth(SIZE_MB(700));
+   MeasureMemcpyBandWidth(SIZE_MB(800));
+   MeasureMemcpyBandWidth(SIZE_MB(900));
+   MeasureMemcpyBandWidth(SIZE_MB(1024)); // 1GB
+}
+
+void DispatchVectorMatrixMulKernal()
+{
+
 }

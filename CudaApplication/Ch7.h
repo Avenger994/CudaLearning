@@ -27,3 +27,11 @@ void DispatchtrapezoidalKernal();
 void DispatchOddEvenSort();
 
 void OddEvenGPU(double* Host_arr, int Count);
+
+void VRamBandWidthTest();
+
+void MeasureMemcpyBandWidth(long dataSize);
+
+void TestBandWidth();
+
+void DispatchVectorMatrixMulKernal();
