@@ -1,8 +1,4 @@
 
-#ifndef _IOSTREAM
-#define _IOSTREAM
-#include <iostream>
-#endif // _IOSTREAM
 
 #include "Details.h"
 #include "Ch2.h"
@@ -27,7 +23,9 @@ int main()
 
     //VRamBandWidthTest();
 
-    TestBandWidth();
+    //TestBandWidth();
+
+    DispatchVectorMatrixMulKernal();
 
     return 0;
 }

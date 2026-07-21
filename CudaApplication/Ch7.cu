@@ -5,6 +5,8 @@
 #define T 0.25
 #define TILE 16
 
+#define BLOCK_SIZE 256
+
 #define SIZE_MB(x) (long(x) * 1024 * 1024)  // Convert MB to bytes
 
 __global__ void MatrixMultiplicationKernal(const float* A, const float* B, float* C, int n)
@@ -84,6 +86,20 @@ __global__ void OddEvenSortKernal(double *arr, int size, bool *swapped, bool isO
 		arr[i] = arr[i + 1];
 		arr[i + 1] = temp;
 		*swapped = true;
+	}
+}
+
+__global__ void vectorMatrixMulKernal(float* DeviceVec, float* DeviceMat, float* DeviceRes, int rows, int cols)
+{
+	int row = threadIdx.x + blockIdx.x * blockDim.x;
+	if (row < rows)
+	{
+		float sum = 0.0f;
+		for (int col = 0; col < cols; ++col)
+		{
+			sum += DeviceMat[row * cols + col] * DeviceVec[col];
+		}
+		DeviceRes[row] = sum;
 	}
 }
 
@@ -373,5 +389,55 @@ void TestBandWidth()
 
 void DispatchVectorMatrixMulKernal()
 {
+	int rows = 16'380;
+	int cols = 16'380;
+	int chunkSize = 1638;
 
+	float* Host_Vec = (float*)malloc(rows * sizeof(float));
+	float* Host_Res_CPU = (float*)malloc(rows * sizeof(float));
+	float* Host_Mat_Pinned, *Host_Res_Pinned_GPU;
+
+	cudaMallocHost(&Host_Mat_Pinned, rows * cols * sizeof(float));
+	cudaMallocHost(&Host_Res_Pinned_GPU, rows * sizeof(float));
+
+	float *Device_Vec, *Device_Mat1, *Device_Mat2, *Device_Res1, *Device_Res2;
+	cudaMalloc(&Device_Vec, rows * sizeof(float));
+	cudaMalloc(&Device_Mat1, chunkSize * cols * sizeof(float));
+	cudaMalloc(&Device_Mat2, chunkSize * cols * sizeof(float));
+	cudaMalloc(&Device_Res1, chunkSize * sizeof(float));
+	cudaMalloc(&Device_Res2, chunkSize * sizeof(float));
+
+	cudaStream_t stream1, stream2;
+	cudaStreamCreate(&stream1);
+	cudaStreamCreate(&stream2);
+
+	int blocks = (chunkSize + BLOCK_SIZE) / BLOCK_SIZE;
+	for (int i{ 0 }; i < rows; i += chunkSize * 2)
+	{
+		cudaMemcpyAsync(Device_Mat1, Host_Mat_Pinned + i * cols, chunkSize * cols * sizeof(float), cudaMemcpyHostToDevice, stream1);
+		vectorMatrixMulKernal<<<blocks, BLOCK_SIZE, 0, stream1>>>(Device_Vec, Device_Mat1, Device_Res1, chunkSize, cols);
+		cudaMemcpyAsync(Host_Res_Pinned_GPU + i, Device_Res1, chunkSize * sizeof(float), cudaMemcpyDeviceToHost, stream1);
+
+		cudaMemcpyAsync(Device_Mat2, Host_Mat_Pinned + (i + chunkSize) * cols, chunkSize * cols * sizeof(float), cudaMemcpyHostToDevice, stream2);
+		vectorMatrixMulKernal<<<blocks, BLOCK_SIZE, 0, stream2>>>(Device_Vec, Device_Mat2, Device_Res2, chunkSize, cols);
+		cudaMemcpyAsync(Host_Res_Pinned_GPU + i + chunkSize, Device_Res2, chunkSize * sizeof(float), cudaMemcpyDeviceToHost, stream2);
+	}
+
+	cudaStreamSynchronize(stream1);
+	cudaStreamSynchronize(stream2);
+
+	cudaStreamDestroy(stream1);
+	cudaStreamDestroy(stream2);
+
+	cudaFree(Device_Res2);
+	cudaFree(Device_Res1);
+	cudaFree(Device_Mat2);
+	cudaFree(Device_Mat1);
+	cudaFree(Device_Vec);
+
+	cudaFreeHost(Host_Res_Pinned_GPU);
+	cudaFreeHost(Host_Mat_Pinned);
+
+	free(Host_Res_CPU);
+	free(Host_Vec);
 }
